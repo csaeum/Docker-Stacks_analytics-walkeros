@@ -14,6 +14,7 @@ Traefik. Er ist für Matomo, Meta und Pinterest vorgesehen. GA4 und Google Ads b
 - [`STATUS.md`](STATUS.md): aktueller Stand und nächster Schritt
 - [`CICD-Actions.md`](CICD-Actions.md): Pipeline, Scanner und lokale Prüfung
 - [`ReadMe-MCP-nutzen.md`](ReadMe-MCP-nutzen.md): Betrieb, Dev-Instanz und Fehlersuche mit dem MCP
+- [`dev/README.md`](dev/README.md): lokale Instanz ohne Traefik zum Testen von Websites im DDEV
 
 ## Voraussetzungen
 

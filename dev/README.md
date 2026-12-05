@@ -1,0 +1,78 @@
+<!-- dev/README.md - walkerOS lokal - START -->
+# Lokale Instanz zum Testen
+
+Collector und `walker.js` auf dem eigenen Rechner, **ohne Traefik und ohne https**, nur auf
+`127.0.0.1:18080`. Gedacht für Browser-Tests von Websites im DDEV (z. B. Sulu mit
+`wsc_sulubundle_walkeros`), bevor irgendetwas auf den Server geht.
+
+Das Repository selbst bleibt unverändert: Alles hier liegt in `dev/` und wird nur als zweite
+Compose-Datei dazugeladen.
+
+## Was anders ist als in Produktion
+
+| | Produktion (`docker-compose.yml`) | Lokal (`dev/`) |
+|---|---|---|
+| Zugang | Traefik, Let's Encrypt, `https` | `http://127.0.0.1:18080` |
+| `/walker.js` und `/collect` | zwei Container hinter einem Host | beide über denselben Host, nginx leitet `/collect` weiter |
+| Platzhalter in `walker.js` | `https://<host>/collect` | `http://<host>/collect` |
+| Origin-Schutz | Traefik (`ALLOWED_ORIGIN_REGEX`) | keiner, dafür CORS für die lokale Testseite |
+| Projektname, Container, Netzwerk | `walkeros`, `walkeros-walkerOS` | `walkeros-local`, `walkeros-local-walkerOS`, `walkeros-local_net` |
+| Body von `/collect` im Log | nein | ja (nur für Tests, siehe unten) |
+
+Ohne `MATOMO_URL` geht nichts an ein Ziel: Der Collector schreibt die Events nur ins Container-Log.
+**Setze hier nie echte Ziel-URLs oder Zugangsdaten**, auch nicht in der Shell (siehe `AGENTS.md`).
+
+## Starten
+
+Immer beide `--env-file` und beide `-f` angeben. Ohne sie träfe der Befehl den Projektnamen der Produktion.
+
+```bash
+cd ~/Entwicklungsumgebung/Forgejo/Docker-Stacks/analytics-walkeros
+C="docker compose -f docker-compose.yml -f dev/docker-compose.local.yml --env-file .env --env-file dev/local.env"
+
+$C build        # beim ersten Mal und nach Änderungen an flow.json oder web/flow.web.json
+$C up -d
+curl -s http://127.0.0.1:18080/healthz          # ok
+curl -s http://127.0.0.1:18080/walker.js | grep -o 'http://127.0.0.1:18080/collect' | head -1
+```
+
+Nach `up -d` liefert `walker.js` einige Sekunden 404, bis der Healthcheck grün ist. Der erste Build lädt
+`@walkeros/cli` in der Version aus `.env` im Docker-Build (nicht auf den Rechner).
+
+## Eine Website anbinden
+
+In der Website die Adresse von `walker.js` auf `http://127.0.0.1:18080/walker.js` setzen. Beispiel Sulu mit
+`wsc_sulubundle_walkeros`: Admin-Tab „WalkerOS" des Webspaces, Feld „walker.js"
+(Spalte `walker_url` in `wsc_walkeros_webspace_settings`). Die Seite muss auf `https://sulu-bundles.ddev.site`
+liegen, sonst die Adresse in `dev/nginx.local.conf` (zwei `Access-Control-Allow-Origin`-Zeilen) anpassen.
+
+Chrome erlaubt `http://127.0.0.1` als Ziel einer `https`-Seite. Der Loader lädt `walker.js` trotzdem erst nach der
+Einwilligung.
+
+## Events ansehen
+
+Das Demo-Ziel des Collectors loggt nur `name`, `data.title` und `timestamp`. Damit auch die Felder sichtbar sind,
+protokolliert die lokale nginx-Konfiguration den Body jeder Anfrage an `/collect`:
+
+```bash
+python3 dev/events.py "$(date -u -d '10 minutes ago' +%Y-%m-%dT%H:%M:%SZ)"
+```
+
+Die Ausgabe zeigt je Event `name`, `data`, verschachtelte Entitäten, `globals` und `consent`. Roh liegt dasselbe in
+`docker logs walkeros-local-walker`.
+
+## Stoppen
+
+```bash
+$C down
+```
+
+## Stolperfallen
+
+- Der Body-Log enthält die vollständigen Events (Seitenadresse, Referrer, Einwilligung). Das ist nur für lokale Tests
+  gedacht und gehört **nie** in die Produktion.
+- Ein Event im Log heißt nur „angenommen". Ob ein Ziel es erhält, zeigt erst das Ziel.
+- Nach Änderungen an `dev/nginx.local.conf` genügt `$C restart walker`, nach Änderungen an den Flows `$C build` und `$C up -d`.
+- Das Netzwerk `traefik_proxy_network` aus `docker-compose.yml` wird hier durch ein eigenes, lokales ersetzt
+  (`!override`); der Compose-Dienst braucht daher kein laufendes Traefik.
+<!-- dev/README.md - walkerOS lokal - ENDE -->

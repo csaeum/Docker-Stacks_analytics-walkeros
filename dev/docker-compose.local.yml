@@ -1,0 +1,26 @@
+# docker-compose.local.yml - walkerOS lokal - START
+# This file is part of analytics-walkeros.
+#
+# (c) Christian Säum <Christian.Saeum@Web-SEO-Consulting.eu> - Web-SEO-Consulting.eu
+#
+# This source file is subject to the GNU Affero General Public License v3
+# that is bundled with this source code in the file LICENSE.
+
+# Nur zum lokalen Testen: Collector und walker.js ohne Traefik, ohne https, nur auf 127.0.0.1.
+# Aufruf siehe dev/README.md. Gibt nichts an echte Ziele weiter, solange MATOMO_URL leer ist.
+services:
+  walkeros:
+    labels: !reset {}
+    restart: "no"
+  walker:
+    labels: !reset {}
+    restart: "no"
+    ports:
+      - "127.0.0.1:18080:8080"
+    volumes:
+      # Relativ zur Projektwurzel (Verzeichnis der ersten -f Datei), nicht zu dev/.
+      - ./dev/nginx.local.conf:/etc/nginx/conf.d/default.conf:ro
+networks:
+  traefik_proxy_network: !override
+    name: walkeros-local_net
+# docker-compose.local.yml - walkerOS lokal - ENDE
