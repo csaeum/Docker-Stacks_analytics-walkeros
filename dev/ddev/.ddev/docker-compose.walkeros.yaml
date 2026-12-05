@@ -1,0 +1,10 @@
+# Verbindet den DDEV-Webcontainer mit dem Netz der lokalen walkerOS-Instanz (Stack analytics-walkeros, dev/).
+# Der Stack muss vorher laufen, sonst fehlt das externe Netzwerk.
+services:
+  web:
+    networks:
+      - default
+      - walkeros-local_net
+networks:
+  walkeros-local_net:
+    external: true

@@ -12,7 +12,7 @@ Compose-Datei dazugeladen.
 
 | | Produktion (`docker-compose.yml`) | Lokal (`dev/`) |
 |---|---|---|
-| Zugang | Traefik, Let's Encrypt, `https` | `http://127.0.0.1:18080` |
+| Zugang | Traefik, Let's Encrypt, `https` | `http://127.0.0.1:18080` oder `https://walkeros-local.ddev.site` (DDEV-Projekt) |
 | `/walker.js` und `/collect` | zwei Container hinter einem Host | beide über denselben Host, nginx leitet `/collect` weiter |
 | Platzhalter in `walker.js` | `https://<host>/collect` | `http://<host>/collect` |
 | Origin-Schutz | Traefik (`ALLOWED_ORIGIN_REGEX`) | keiner, dafür CORS für die lokale Testseite |
@@ -38,6 +38,25 @@ curl -s http://127.0.0.1:18080/walker.js | grep -o 'http://127.0.0.1:18080/colle
 
 Nach `up -d` liefert `walker.js` einige Sekunden 404, bis der Healthcheck grün ist. Der erste Build lädt
 `@walkeros/cli` in der Version aus `.env` im Docker-Build (nicht auf den Rechner).
+
+## https für Websites im DDEV (`walkeros-local.ddev.site`)
+
+Module mit Pflicht auf `https` (z. B. `wsc_syliusbundle_walkeros`: `walker_url` nur `https://`) brauchen eine
+`https`-Adresse. Dafür gibt es ein kleines DDEV-Projekt, das nur an den Container weiterreicht (Zertifikat und Router
+erzeugt DDEV selbst, an `~/.ddev` ändert sich nichts):
+
+```bash
+mkdir -p ~/Entwicklungsumgebung/ddev/walkeros-local
+cp -r dev/ddev/.ddev ~/Entwicklungsumgebung/ddev/walkeros-local/
+cd ~/Entwicklungsumgebung/ddev/walkeros-local && ddev start       # danach: https://walkeros-local.ddev.site/healthz
+```
+
+Der Stack muss vorher laufen (`$C up -d`), weil das DDEV-Projekt dem Netz `walkeros-local_net` beitritt. Als
+`walker_url` dient dann `https://walkeros-local.ddev.site/walker.js`; der Platzhalter in `walker.js` zeigt auf
+`https://walkeros-local.ddev.site/collect`. CORS erlaubt nur `https://sulu-bundles.ddev.site` und
+`https://sylius-shop.ddev.site` (Karte `$wcors` in `dev/nginx.local.conf`); weitere Testprojekte dort eintragen.
+Der DDEV-Webcontainer meldet sich nur gesund, wenn `/phpstatus` antwortet; die Datei bindet dafür
+`/etc/nginx/monitoring.conf` ein, sonst nimmt der Router den Container aus dem Betrieb (404 vom Router).
 
 ## Eine Website anbinden
 
