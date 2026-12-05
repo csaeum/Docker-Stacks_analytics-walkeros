@@ -68,6 +68,22 @@ liegen, sonst die Adresse in `dev/nginx.local.conf` (zwei `Access-Control-Allow-
 Chrome erlaubt `http://127.0.0.1` als Ziel einer `https`-Seite. Der Loader lädt `walker.js` trotzdem erst nach der
 Einwilligung.
 
+## Kauf-Pfad vom Shop-Backend (`POST /purchase`)
+
+Der Shop sendet das serverseitige `order complete` an `https://walkeros-local.ddev.site/purchase` (Bearer-Token). Der Collector
+prüft das Token in `purchaseAuth` (ohne Token `401`, ohne konfiguriertes Token `503`). Lokal:
+
+```bash
+printf 'PURCHASE_TOKEN=%s\n' "$(openssl rand -hex 32)" > .env.local      # gitignoriert, nie committen
+C="docker compose -f docker-compose.yml -f dev/docker-compose.local.yml --env-file .env --env-file .env.local --env-file dev/local.env"
+$C up -d --force-recreate
+```
+
+Denselben Wert trägt der Shop als `WSC_WALKEROS_SERVER_TOKEN` in seiner `.env.local` ein (`wsc_sylius_walkeros.server.token`).
+Die Anfrage kommt vom Shop-Container im DDEV, nicht vom Browser: Der DDEV-Webcontainer erreicht `walkeros-local.ddev.site`
+über den Router, ein CORS-Eintrag ist dafür nicht nötig. Bei Barzahlung wird das Event erst gesendet, wenn die Zahlung
+bestätigt ist (Admin oder Zahlungs-Workflow).
+
 ## Events ansehen
 
 Das Demo-Ziel des Collectors loggt nur `name`, `data.title` und `timestamp`. Damit auch die Felder sichtbar sind,
